@@ -2,6 +2,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 // 暴露安全的 API 给渲染进程
 contextBridge.exposeInMainWorld('electronAPI', {
+  // 配置
+  getConfig: () => ipcRenderer.invoke('get-config'),
+  saveConfig: (config) => ipcRenderer.invoke('save-config', config),
+
   // 获取浏览器路径
   getBrowserPaths: () => ipcRenderer.invoke('get-browser-paths'),
   

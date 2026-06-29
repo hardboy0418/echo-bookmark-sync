@@ -10,11 +10,11 @@ class BookmarkSyncApp {
         this.init();
     }
 
-    init() {
+    async init() {
         this.bindEvents();
-        this.loadConfig();
-        this.performStartupCheck();
         this.setupSyncUpdateListener();
+        await this.loadConfig();
+        await this.performStartupCheck();
     }
 
     bindEvents() {
@@ -33,7 +33,7 @@ class BookmarkSyncApp {
             if (path) {
                 document.getElementById('chrome-path').value = path;
                 this.config.chromePath = path;
-                this.saveConfig();
+                await this.saveConfig();
             }
         });
 
@@ -42,7 +42,7 @@ class BookmarkSyncApp {
             if (path) {
                 document.getElementById('atlas-path').value = path;
                 this.config.atlasPath = path;
-                this.saveConfig();
+                await this.saveConfig();
             }
         });
 
@@ -114,7 +114,7 @@ class BookmarkSyncApp {
                 this.addLog('⚠️ 未检测到浏览器路径，请手动配置', 'info');
             }
 
-            this.saveConfig();
+            await this.saveConfig();
         } catch (error) {
             this.addLog(`❌ 路径检测失败: ${error.message}`, 'error');
         }
@@ -320,6 +320,12 @@ class BookmarkSyncApp {
     setupSyncUpdateListener() {
         window.electronAPI.onSyncUpdate((data) => {
             const { type, message, timestamp, result, triggerBrowser } = data;
+
+            if (type === 'manual-success') {
+                this.addLog(message || '手动同步完成', 'success');
+                this.updateLastSyncTime();
+                return;
+            }
 
             if (type === 'success') {
                 // 只记录有实际变更的自动同步
@@ -537,28 +543,51 @@ class BookmarkSyncApp {
         // 清空日志后不需要记录日志信息
     }
 
-    saveConfig() {
+    async saveConfig() {
         localStorage.setItem('bookmarkSyncConfig', JSON.stringify(this.config));
+        if (window.electronAPI.saveConfig) {
+            this.config = await window.electronAPI.saveConfig(this.config);
+        }
     }
 
-    loadConfig() {
-        const saved = localStorage.getItem('bookmarkSyncConfig');
-        if (saved) {
-            this.config = { ...this.config, ...JSON.parse(saved) };
-
-            // 恢复界面状态
-            if (this.config.chromePath) {
-                document.getElementById('chrome-path').value = this.config.chromePath;
+    async loadConfig() {
+        try {
+            let savedConfig = null;
+            if (window.electronAPI.getConfig) {
+                savedConfig = await window.electronAPI.getConfig();
             }
 
-            if (this.config.atlasPath) {
-                document.getElementById('atlas-path').value = this.config.atlasPath;
+            const legacySaved = localStorage.getItem('bookmarkSyncConfig');
+            const legacyConfig = legacySaved ? JSON.parse(legacySaved) : null;
+
+            if (savedConfig) {
+                this.config = { ...this.config, ...savedConfig };
             }
 
-            const directionRadio = document.querySelector(`input[name="sync-direction"][value="${this.config.syncDirection}"]`);
-            if (directionRadio) {
-                directionRadio.checked = true;
+            if ((!this.config.chromePath || !this.config.atlasPath) && legacyConfig) {
+                this.config = { ...this.config, ...legacyConfig };
+                await this.saveConfig();
             }
+
+            this.applyConfigToForm();
+        } catch (error) {
+            console.error('加载配置失败:', error);
+            this.applyConfigToForm();
+        }
+    }
+
+    applyConfigToForm() {
+        if (this.config.chromePath) {
+            document.getElementById('chrome-path').value = this.config.chromePath;
+        }
+
+        if (this.config.atlasPath) {
+            document.getElementById('atlas-path').value = this.config.atlasPath;
+        }
+
+        const directionRadio = document.querySelector(`input[name="sync-direction"][value="${this.config.syncDirection}"]`);
+        if (directionRadio) {
+            directionRadio.checked = true;
         }
     }
 }

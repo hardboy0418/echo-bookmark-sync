@@ -211,7 +211,7 @@ class BookmarkManager {
 
   // 智能合并书签 - 支持删除同步和时间戳优先
   async mergeBookmarks(source, target, sourceModTime, targetModTime) {
-    const merged = { ...target };
+    const merged = JSON.parse(JSON.stringify(target));
 
     // 确定哪个文件更新（用于冲突解决）
     const sourceIsNewer = sourceModTime > targetModTime;
@@ -323,42 +323,20 @@ class BookmarkManager {
         }
       } else if (sourceNode && !targetNode) {
         // 只在源中存在
-        if (sourceIsNewer) {
-          // 源更新，这是新增的书签
-          result.nodes.push(sourceNode);
-          result.operations.added.push({
-            type: 'added',
-            location,
-            bookmark: sourceNode
-          });
-        } else {
-          // 目标更新，这个书签被删除了，不添加到结果中
-          result.operations.removed.push({
-            type: 'removed',
-            location,
-            bookmark: sourceNode,
-            reason: 'deleted_in_target'
-          });
-        }
+        result.nodes.push(sourceNode);
+        result.operations.added.push({
+          type: 'added',
+          location,
+          bookmark: sourceNode
+        });
       } else if (!sourceNode && targetNode) {
         // 只在目标中存在
-        if (!sourceIsNewer) {
-          // 目标更新，这是新增的书签
-          result.nodes.push(targetNode);
-          result.operations.added.push({
-            type: 'added',
-            location,
-            bookmark: targetNode
-          });
-        } else {
-          // 源更新，这个书签被删除了，不添加到结果中
-          result.operations.removed.push({
-            type: 'removed',
-            location,
-            bookmark: targetNode,
-            reason: 'deleted_in_source'
-          });
-        }
+        result.nodes.push(targetNode);
+        result.operations.added.push({
+          type: 'added',
+          location,
+          bookmark: targetNode
+        });
       }
     }
 
@@ -502,6 +480,14 @@ class BookmarkManager {
       .slice(0, count);
   }
 
+  cloneBookmarks(bookmarks) {
+    return JSON.parse(JSON.stringify(bookmarks));
+  }
+
+  bookmarkDocumentsEqual(bookmarksA, bookmarksB) {
+    return JSON.stringify(bookmarksA) === JSON.stringify(bookmarksB);
+  }
+
   // 获取文件修改时间
   async getFileModTime(filePath) {
     try {
@@ -514,7 +500,7 @@ class BookmarkManager {
 
   // 同步书签 - 支持删除同步和时间戳优先
   async syncBookmarks(config) {
-    const { chromePath, atlasPath, syncDirection = 'bidirectional' } = config;
+    const { chromePath, atlasPath, syncDirection = 'bidirectional', triggerBrowser = null } = config;
 
     if (!chromePath || !atlasPath) {
       throw new Error('请指定 Chrome 和 Atlas 的书签文件路径');
@@ -557,65 +543,60 @@ class BookmarkManager {
       }
     };
 
+    const updateTotalSynced = () => {
+      result.syncedItems.totalSynced =
+        result.syncedItems.addedToChrome.length +
+        result.syncedItems.addedToAtlas.length +
+        result.syncedItems.removedFromChrome.length +
+        result.syncedItems.removedFromAtlas.length +
+        (result.syncedItems.modifiedInChrome ? result.syncedItems.modifiedInChrome.length : 0) +
+        (result.syncedItems.modifiedInAtlas ? result.syncedItems.modifiedInAtlas.length : 0);
+    };
+
+    const mirrorChromeToAtlas = async () => {
+      if (!this.bookmarkDocumentsEqual(chromeBookmarks, atlasBookmarks)) {
+        await this.writeBookmarks(atlasPath, this.cloneBookmarks(chromeBookmarks));
+        result.atlasUpdated = true;
+      }
+
+      result.syncedItems.addedToAtlas = comparison.differences.onlyInChrome;
+      result.syncedItems.removedFromAtlas = comparison.differences.onlyInAtlas;
+      result.syncedItems.modifiedInAtlas = comparison.differences.modifiedInChrome;
+      updateTotalSynced();
+    };
+
+    const mirrorAtlasToChrome = async () => {
+      if (!this.bookmarkDocumentsEqual(chromeBookmarks, atlasBookmarks)) {
+        await this.writeBookmarks(chromePath, this.cloneBookmarks(atlasBookmarks));
+        result.chromeUpdated = true;
+      }
+
+      result.syncedItems.addedToChrome = comparison.differences.onlyInAtlas;
+      result.syncedItems.removedFromChrome = comparison.differences.onlyInChrome;
+      result.syncedItems.modifiedInChrome = comparison.differences.modifiedInChrome;
+      updateTotalSynced();
+    };
+
     switch (syncDirection) {
       case 'chrome-to-atlas':
-        await this.writeBookmarks(atlasPath, chromeBookmarks);
-        result.atlasUpdated = true;
-        result.syncedItems.addedToAtlas = comparison.differences.onlyInChrome;
-        result.syncedItems.totalSynced = comparison.differences.onlyInChrome.length;
+        await mirrorChromeToAtlas();
         break;
 
       case 'atlas-to-chrome':
-        await this.writeBookmarks(chromePath, atlasBookmarks);
-        result.chromeUpdated = true;
-        result.syncedItems.addedToChrome = comparison.differences.onlyInAtlas;
-        result.syncedItems.totalSynced = comparison.differences.onlyInAtlas.length;
+        await mirrorAtlasToChrome();
         break;
 
       case 'bidirectional':
       default:
-        // 智能双向同步，支持删除和时间戳优先
-        const mergedBookmarks = await this.mergeBookmarks(
-          chromeBookmarks,
-          atlasBookmarks,
-          chromeModTime,
-          atlasModTime
-        );
-
-        // 分析实际的变更操作
-        const chromeComparison = this.compareBookmarks(chromeBookmarks, mergedBookmarks);
-        const atlasComparison = this.compareBookmarks(atlasBookmarks, mergedBookmarks);
-
-        const needsChromeUpdate = chromeComparison.differences.needsSync;
-        const needsAtlasUpdate = atlasComparison.differences.needsSync;
-
-        if (needsChromeUpdate) {
-          await this.writeBookmarks(chromePath, mergedBookmarks);
-          result.chromeUpdated = true;
-          result.syncedItems.addedToChrome = chromeComparison.differences.onlyInAtlas;
-          result.syncedItems.removedFromChrome = chromeComparison.differences.onlyInChrome;
-          // Items that existed in Chrome (A) but differ from Merged (B) -> Modified in Chrome
-          result.syncedItems.modifiedInChrome = chromeComparison.differences.modifiedInChrome;
+        if (triggerBrowser === 'Chrome') {
+          await mirrorChromeToAtlas();
+        } else if (triggerBrowser === 'Atlas') {
+          await mirrorAtlasToChrome();
+        } else if (chromeModTime >= atlasModTime) {
+          await mirrorChromeToAtlas();
+        } else {
+          await mirrorAtlasToChrome();
         }
-
-        if (needsAtlasUpdate) {
-          await this.writeBookmarks(atlasPath, mergedBookmarks);
-          result.atlasUpdated = true;
-          result.syncedItems.addedToAtlas = atlasComparison.differences.onlyInAtlas;
-          result.syncedItems.removedFromAtlas = atlasComparison.differences.onlyInChrome;
-          // Items that existed in Atlas (A) but differ from Merged (B) -> Modified in Atlas
-          result.syncedItems.modifiedInAtlas = atlasComparison.differences.modifiedInChrome; // Note: compareBookmarks(A, B) puts diffs in modifiedInChrome (A's name)
-        }
-
-        // 计算总的同步操作数
-        result.syncedItems.totalSynced =
-          result.syncedItems.addedToChrome.length +
-          result.syncedItems.addedToAtlas.length +
-          result.syncedItems.removedFromChrome.length +
-          result.syncedItems.removedFromAtlas.length +
-          (result.syncedItems.modifiedInChrome ? result.syncedItems.modifiedInChrome.length : 0) +
-          (result.syncedItems.modifiedInAtlas ? result.syncedItems.modifiedInAtlas.length : 0);
-
         break;
     }
 

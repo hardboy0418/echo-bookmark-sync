@@ -1,42 +1,42 @@
-# Echo Bookmark Sync - Project Delivery Note
-# Echo 书签同步工具 - 项目交付说明
+# Echo 书签同步 - 项目交付说明
 
-**Date**: 2025-12-17
-**Version**: 4.1 (Echo Rebrand)
+**日期**: 2026-06-29
+**版本**: 1.0.0 (macOS 状态栏后台版)
 
-## 📁 1. Files & Directories (文件与目录)
+## 📁 1. 文件与目录
 
-This folder contains the complete source code and the final build artifact for "Echo Bookmark Sync".
-本文夹包含 "Echo Bookmark Sync" 的完整源代码和最终构建产物。
+本文夹包含 "Echo 书签同步" 的完整源代码和最终构建产物。
 
-*   **`dist/`**: Contains the installer.
-    *   `Echo Bookmark Sync-1.0.0-arm64.dmg`: **The Final App Installer**. Drag this to Applications to install. (最终安装包，直接拖拽即可安装)
-*   **`src/`**: Source code directory.
-    *   `main.js`: Electron main process (Background logic).
-    *   `renderer/`: Frontend UI code (HTML/CSS/JS).
-    *   `bookmark-manager.js`: Core sync logic.
-*   **`assets/`**: Images and icons.
-*   **`README.md`**: Detailed documentation (Bi-lingual).
+*   **`dist/`**: 安装包输出目录。
+    *   `Echo 书签同步-1.0.0-arm64.dmg`: 最终安装包，直接拖拽即可安装。
+*   **`src/`**: 源代码目录。
+    *   `main.js`: Electron 主进程与后台逻辑。
+    *   `renderer/`: 前端界面代码（HTML/CSS/JS）。
+    *   `bookmark-manager.js`: 核心同步逻辑。
+*   **`assets/`**: 图片和图标资源。
+*   **`README.md`**: 详细说明文档。
+*   **`LICENSE`**: MIT 许可证与原项目版权声明。
+*   **`THIRD_PARTY_NOTICES.md`**: 第三方依赖许可证说明。
 
-## 🚀 2. How to Use (如何使用)
+## 🚀 2. 如何使用
 
-### For End Users (普通用户)
-1.  Open the `dist` folder.
-2.  Double-click `Echo Bookmark Sync-1.0.0-arm64.dmg`.
-3.  Drag the app to the `Applications` folder.
-4.  Run from Launchpad.
+### 普通用户
+1.  打开 `dist` 文件夹。
+2.  双击 `Echo 书签同步-1.0.0-arm64.dmg`。
+3.  将应用拖入 **应用程序** 文件夹。
+4.  从启动台运行应用。
 
-### For Developers (开发者)
-1.  Install Node.js.
-2.  Run `npm install` in this root directory.
-3.  Run `npm run dev` to start in development mode.
-4.  Run `npm run build-mac` to create a new installer.
+### 开发者
+1.  安装 Node.js。
+2.  在项目根目录运行 `npm install`。
+3.  运行 `npm run dev` 启动开发模式。
+4.  运行 `npm run build-mac` 创建新的安装包。
 
-## 🧹 3. Cleanup Status (清理状态)
+## 🧹 3. 清理状态
 
-*   ✅ **Dev Archives Deleted**: All temporary development logs and bug analysis files have been removed.
-*   ✅ **Test Scripts Deleted**: All `debug-*.js` and `test-*.js` scripts have been cleaned.
-*   ✅ **Prototypes Removed**: Old Chrome extension prototypes have been removed.
+*   ✅ **后台状态栏运行**：macOS 上不占用 Dock，保留状态栏入口。
+*   ✅ **镜像同步策略**：指定方向同步时，目标端严格保持与源端一致。
+*   ✅ **发布声明补齐**：已加入 MIT 许可证、原项目归属说明与第三方依赖声明。
+*   ✅ **测试覆盖保留**：核心同步、配置存储、中文菜单与 macOS 打包配置均有测试。
 
-The project is now in a **Clean & Release-Ready** state.
-项目目前处于 **纯净且用于发布** 的状态。
+项目目前处于 **可发布到 GitHub** 的状态。

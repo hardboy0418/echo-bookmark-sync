@@ -1,23 +1,18 @@
-# Echo Bookmark Sync
+# Echo 书签同步
 
 <p align="center">
-  <img src="assets/icon.png" width="120" height="120" alt="Echo Bookmark Sync Icon">
+  <img src="assets/icon.png" width="120" height="120" alt="Echo 书签同步图标">
 </p>
 
 <p align="center">
   <strong>打破 Chrome 与 ChatGPT Atlas (macOS) 的数据壁垒，实现书签的无缝流动与智能同步。</strong>
 </p>
 
-<p align="center">
-  <a href="#english">English</a> | <a href="#chinese">简体中文</a>
-</p>
-
----
-
-<a name="chinese"></a>
 ## ⚡ 项目概述
 
-**Echo Bookmark Sync (回声书签同步)** 是一个从0实现的本地化书签同步工具，专为 macOS 用户设计。它旨在解决传统浏览器（Chrome）与新兴 AI 生产力工具（ChatGPT Atlas）之间的数据孤岛问题。
+**Echo 书签同步** 是一个本地化书签同步工具，专为 macOS 用户设计。它旨在解决传统浏览器（Chrome）与新兴 AI 生产力工具（ChatGPT Atlas）之间的数据孤岛问题。
+
+本仓库是基于 [JinHanAI/echo-bookmark-sync](https://github.com/JinHanAI/echo-bookmark-sync) 的修改版，保留原项目的 MIT 许可证声明，并在此基础上加入了后台状态栏运行、中文界面、镜像同步策略、配置持久化、测试覆盖与 macOS 图标适配等改动。
 
 相比于其他同步工具，Echo 拥有 **🚀 四大核心优势**：
 
@@ -38,8 +33,8 @@
 ### 1. 安装应用
 对于普通用户，无需配置环境，直接下载安装即可使用。
 
-1.  前往 [Releases](https://github.com/JinHanAI/echo-bookmark-sync/releases) 页面下载最新的 `.dmg` 安装包。
-2.  双击 `.dmg` 文件，将 `Echo Bookmark Sync` 拖入 **Applications** 文件夹。
+1.  前往本仓库的 Releases 页面下载最新的 `.dmg` 安装包。
+2.  双击 `.dmg` 文件，将 `Echo 书签同步` 拖入 **应用程序** 文件夹。
 3.  在启动台（Launchpad）中点击图标运行。
 
 ### 2. 使用指南
@@ -58,7 +53,7 @@
 
 1.  **克隆项目**
     ```bash
-    git clone https://github.com/JinHanAI/echo-bookmark-sync.git
+    git clone https://github.com/hardboy0418/echo-bookmark-sync.git
     cd echo-bookmark-sync
     ```
 
@@ -80,9 +75,23 @@
 
 ## 🏗️ 技术栈列表
 
-*   **Core**: Electron, Node.js
-*   **File Watching**: Chokidar
-*   **Build Tool**: Electron-Builder
+*   **核心框架**：Electron, Node.js
+*   **文件监控**：Chokidar
+*   **构建工具**：Electron-Builder
+
+## 🙏 原项目与归属说明
+
+本项目基于 [JinHanAI/echo-bookmark-sync](https://github.com/JinHanAI/echo-bookmark-sync) 修改而来。原项目采用 MIT 许可证，允许复制、修改、发布和再分发。
+
+本修改版主要变更：
+
+*   macOS 后台状态栏运行，不占用 Dock。
+*   全面中文化界面、菜单与说明文档。
+*   Chrome 与 Atlas 的镜像同步策略：指定方向同步时，目标端会严格保持与源端一致。
+*   配置自动保存与后台自动启动同步。
+*   新增单元测试与 macOS App/状态栏图标。
+
+发布本项目源码或安装包时，请保留 `LICENSE` 与 `THIRD_PARTY_NOTICES.md`。
 
 ## ⚠️ 免责声明
 
@@ -101,60 +110,14 @@
     *   本项目按"现状"提供，不提供任何明示或暗示的保证。
     *   使用者应自行评估项目的适用性和风险。
 
+4.  **非官方声明**：
+    *   本项目不是 Google、Chrome、OpenAI 或 ChatGPT Atlas 的官方产品。
+    *   Chrome、ChatGPT Atlas 等名称归其各自权利人所有，仅用于说明兼容对象。
+
 使用本项目即表示您已同意并接受上述所有条款。
 
 ## 📄 许可证
 
-本项目采用 **MIT 许可证**。详细信息请参阅 LICENSE 文件。
+本项目采用 **MIT 许可证**。详细信息请参阅 [LICENSE](LICENSE) 文件。
 
----
-
-<a name="english"></a>
-## 🇬🇧 English
-
-**Echo Bookmark Sync** is a local bookmark synchronization tool designed for macOS. It bridges the gap between traditional browsers (Chrome) and AI productivity tools (ChatGPT Atlas), putting an end to data silos.
-
-### ⚡ Key Features
-
-1.  **🔁 Bidirectional Seamless Sync**
-    Changes reflect instantly in both directions. Add, edit, or delete a bookmark in one app, and the other responds like an echo.
-
-2.  **🕵️‍♂️ Zero-Config Smart Detection**
-    No complex setup required. Echo intelligently detects your Chrome and Atlas bookmark paths upon startup.
-
-3.  **📝 Transparent Echo Logs**
-    No black box operations. Every sync action (Add, Delete, Rename) is clearly logged. It even detects "Same URL, Different Name" conflicts.
-
-4.  **🔒 Privacy First**
-    "Data stays local." All processing happens on your machine. No bookmark data is ever sent to external servers.
-
-### 🚀 Quick Start
-
-1.  Download the latest `.dmg` from [Releases](https://github.com/JinHanAI/echo-bookmark-sync/releases).
-2.  Install to your **Applications** folder.
-3.  Launch and click **"Start Auto Sync"**.
-
-### 🔧 Build from Source
-
-```bash
-# Clone
-git clone https://github.com/JinHanAI/echo-bookmark-sync.git
-
-# Install
-npm install
-
-# Dev
-npm run dev
-
-# Build
-npm run build-mac
-```
-
-### ⚠️ Disclaimer
-
-This tool is for personal and educational use only.
-*   **Data Safety**: While safe, always backup your bookmarks before using sync tools.
-*   **Liability**: The author is not responsible for any data loss or damages.
-*   **Privacy**: This tool creates no network connections to send your data out.
-
-**License**: MIT
+第三方依赖许可证说明请参阅 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
